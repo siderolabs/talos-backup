@@ -52,7 +52,10 @@ func TestPushSnapshotCustomEndpoint(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	require.NoError(t, s3.PushSnapshot(t.Context(), buconfig.S3Info{Bucket: "bucket"}, client, "prefix", "snap.db"))
+	key, size, err := s3.PushSnapshot(t.Context(), buconfig.S3Info{Bucket: "bucket"}, client, "prefix", "snap.db")
+	require.NoError(t, err)
+	require.Equal(t, "prefix/snap.db", key)
+	require.EqualValues(t, len("snapshot"), size)
 
 	require.Equal(t, "/bucket/prefix/snap.db", req.URL.Path)
 
@@ -89,7 +92,8 @@ func TestPushSnapshotChecksumFromEnv(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	require.NoError(t, s3.PushSnapshot(t.Context(), buconfig.S3Info{Bucket: "bucket"}, client, "prefix", "snap.db"))
+	_, _, err = s3.PushSnapshot(t.Context(), buconfig.S3Info{Bucket: "bucket"}, client, "prefix", "snap.db")
+	require.NoError(t, err)
 
 	checksum := req.Header.Get("X-Amz-Trailer") != ""
 
