@@ -65,15 +65,20 @@ func CreateClientWithCustomEndpoint(ctx context.Context, svcConf *buconfig.Servi
 	return client, nil
 }
 
-// PushSnapshot will push the given file into s3.
-func PushSnapshot(ctx context.Context, conf buconfig.S3Info, s3c *s3.Client, s3Prefix, snapPath string) error {
+// PushSnapshot will push the given file into s3 and return its object key and size.
+func PushSnapshot(ctx context.Context, conf buconfig.S3Info, s3c *s3.Client, s3Prefix, snapPath string) (key string, size int64, err error) {
 	f, err := os.Open(snapPath)
 	if err != nil {
-		return err
+		return "", 0, err
 	}
 
 	closeOnce := sync.OnceValue(f.Close)
 	defer closeOnce() //nolint:errcheck
+
+	info, err := f.Stat()
+	if err != nil {
+		return "", 0, fmt.Errorf("failed to stat snapshot file: %w", err)
+	}
 
 	objectKey := fmt.Sprintf("%s/%s", s3Prefix, snapPath)
 
@@ -91,12 +96,12 @@ func PushSnapshot(ctx context.Context, conf buconfig.S3Info, s3c *s3.Client, s3P
 		ContentType: aws.String("application/octet-stream"),
 	})
 	if err != nil {
-		return fmt.Errorf("failed to upload %q snapshot to s3: %w", snapPath, err)
+		return "", 0, fmt.Errorf("failed to upload %q snapshot to s3: %w", snapPath, err)
 	}
 
 	if err = closeOnce(); err != nil {
-		return fmt.Errorf("failed to close snapshot file %q: %w", snapPath, err)
+		return "", 0, fmt.Errorf("failed to close snapshot file %q: %w", snapPath, err)
 	}
 
-	return nil
+	return objectKey, info.Size(), nil
 }
