@@ -31,7 +31,7 @@ func EncryptFile(fileToEncryptPath string, publicKeys []string) (string, error) 
 func encryptFile(fileToEncryptPath string, publicKeys []string) (string, error) {
 	publicKeysReader := strings.NewReader(strings.Join(publicKeys, "\n"))
 
-	recipients, err := age.ParseRecipients(publicKeysReader)
+	recipients, err := age.ParseRecipients(publicKeysReader) //nolint:staticcheck // accept the risk for backwards compat
 	if err != nil {
 		return "", fmt.Errorf("failed to parse public key: %w", err)
 	}
