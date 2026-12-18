@@ -1,7 +1,7 @@
 # talos-backup
 
 talos-backup is a dead simple backup tool for Talos Linux-based Kubernetes clusters.
-The goal is simple: run this as a cronjob in a desire cluster, take an etcd snapshot, push said snapshot to s3.
+The goal is simple: run this as a cronjob in a desire cluster, take an etcd snapshot, push said snapshot to s3 or Azure Blob Storage.
 
 ## Installation
 
@@ -56,9 +56,28 @@ When `CUSTOM_S3_ENDPOINT` is set, talos-backup uses path-style addressing (`http
 Set `USE_PATH_STYLE` to `"false"` for providers that require virtual-hosted-style addressing (`https://bucket.endpoint/key`).
 `USE_PATH_STYLE` is ignored for AWS S3 (no `CUSTOM_S3_ENDPOINT`).
 
+### Azure Blob Storage
+
+Set `STORAGE_BACKEND` to `"azure"` to upload to Azure Blob Storage instead of S3 (the default is `"s3"`).
+
+| Variable | Description |
+|---|---|
+| `AZURE_STORAGE_ACCOUNT` | Storage account name. The service URL is `https://<account>.blob.core.windows.net/`. |
+| `AZURE_STORAGE_ENDPOINT` | Optional service URL, for other Azure clouds or Azurite (`http://127.0.0.1:10000/devstoreaccount1`). |
+| `AZURE_STORAGE_KEY` | Optional storage account key. |
+| `BUCKET` | Name of the blob container. It must exist. |
+| `S3_PREFIX` | Optional blob name prefix, same as with S3. |
+
+Without `AZURE_STORAGE_KEY`, talos-backup uses the default Azure credential chain:
+a service principal (`AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID`), workload identity or managed identity.
+The identity needs the `Storage Blob Data Contributor` role on the container or the storage account.
+
+The snapshot is uploaded as a block blob named `<prefix>/<cluster>-<timestamp>.snap[.zst][.age]`, like the S3 object key.
+
 ### Retention
 
 The easiest way to set retention is to set the lifecycle policy on the storage bucket itself.
+On Azure, use a lifecycle management rule of the storage account, filtered on the container.
 
 #### S3 backend specific notes
 

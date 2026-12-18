@@ -13,6 +13,10 @@ import (
 // ServiceConfig holds configuration values for the etcd snapshot service.
 // The parameters CustomS3Endpoint, s3Prefix, clusterName are optional.
 type ServiceConfig struct { //nolint:govet
+	StorageBackend        string   `yaml:"storageBackend"`
+	AzureStorageAccount   string   `yaml:"azureStorageAccount"`
+	AzureStorageEndpoint  string   `yaml:"azureStorageEndpoint"`
+	AzureStorageKey       string   `yaml:"azureStorageKey"`
 	CustomS3Endpoint      string   `yaml:"customS3Endpoint"`
 	Bucket                string   `yaml:"bucket"`
 	Region                string   `yaml:"region"`
@@ -24,7 +28,17 @@ type ServiceConfig struct { //nolint:govet
 	DisableEncryption     bool     `yaml:"disableEncryption"`
 }
 
+// Storage backends.
 const (
+	StorageBackendS3    = "s3"
+	StorageBackendAzure = "azure"
+)
+
+const (
+	storageBackendEnvVar        = "STORAGE_BACKEND"
+	azureStorageAccountEnvVar   = "AZURE_STORAGE_ACCOUNT"
+	azureStorageEndpointEnvVar  = "AZURE_STORAGE_ENDPOINT"
+	azureStorageKeyEnvVar       = "AZURE_STORAGE_KEY"
 	customS3EndpointEnvVar      = "CUSTOM_S3_ENDPOINT"
 	bucketEnvVar                = "BUCKET"
 	regionEnvVar                = "AWS_REGION"
@@ -42,7 +56,16 @@ func GetServiceConfig() *ServiceConfig {
 	ageRecipientPublicKey := splitKeys(os.Getenv(ageRecipientPublicKeyEnvVar))
 	ageRecipientPublicKey = append(ageRecipientPublicKey, splitKeys(os.Getenv(ageX25519PublicKeyEnvVar))...)
 
+	storageBackend := strings.ToLower(strings.TrimSpace(os.Getenv(storageBackendEnvVar)))
+	if storageBackend == "" {
+		storageBackend = StorageBackendS3
+	}
+
 	return &ServiceConfig{
+		StorageBackend:        storageBackend,
+		AzureStorageAccount:   os.Getenv(azureStorageAccountEnvVar),
+		AzureStorageEndpoint:  os.Getenv(azureStorageEndpointEnvVar),
+		AzureStorageKey:       os.Getenv(azureStorageKeyEnvVar),
 		CustomS3Endpoint:      os.Getenv(customS3EndpointEnvVar),
 		Bucket:                os.Getenv(bucketEnvVar),
 		Region:                os.Getenv(regionEnvVar),

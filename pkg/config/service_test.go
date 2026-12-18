@@ -21,7 +21,8 @@ func TestGetServiceConfig(t *testing.T) {
 		{
 			name: "defaults",
 			expected: config.ServiceConfig{
-				UsePathStyle: true,
+				StorageBackend: "s3",
+				UsePathStyle:   true,
 			},
 		},
 		{
@@ -39,6 +40,7 @@ func TestGetServiceConfig(t *testing.T) {
 				"AGE_X25519_PUBLIC_KEY":    "age1c",
 			},
 			expected: config.ServiceConfig{
+				StorageBackend:        "s3",
 				CustomS3Endpoint:      "https://s3.example.com",
 				Bucket:                "bucket",
 				Region:                "eu-west-1",
@@ -56,6 +58,7 @@ func TestGetServiceConfig(t *testing.T) {
 				"AGE_X25519_PUBLIC_KEY": "age1c",
 			},
 			expected: config.ServiceConfig{
+				StorageBackend:        "s3",
 				UsePathStyle:          true,
 				AgeRecipientPublicKey: []string{"age1c"},
 			},
@@ -67,6 +70,7 @@ func TestGetServiceConfig(t *testing.T) {
 				"AGE_X25519_PUBLIC_KEY":    " ",
 			},
 			expected: config.ServiceConfig{
+				StorageBackend:        "s3",
 				UsePathStyle:          true,
 				AgeRecipientPublicKey: []string{"age1a", "age1b"},
 			},
@@ -79,7 +83,26 @@ func TestGetServiceConfig(t *testing.T) {
 				"DISABLE_ENCRYPTION": "yes",
 			},
 			expected: config.ServiceConfig{
-				UsePathStyle: true,
+				StorageBackend: "s3",
+				UsePathStyle:   true,
+			},
+		},
+		{
+			name: "azure backend",
+			env: map[string]string{
+				"STORAGE_BACKEND":        " Azure ",
+				"AZURE_STORAGE_ACCOUNT":  "account",
+				"AZURE_STORAGE_ENDPOINT": "http://127.0.0.1:10000/account",
+				"AZURE_STORAGE_KEY":      "key",
+				"BUCKET":                 "container",
+			},
+			expected: config.ServiceConfig{
+				StorageBackend:       "azure",
+				AzureStorageAccount:  "account",
+				AzureStorageEndpoint: "http://127.0.0.1:10000/account",
+				AzureStorageKey:      "key",
+				Bucket:               "container",
+				UsePathStyle:         true,
 			},
 		},
 	} {
@@ -87,6 +110,7 @@ func TestGetServiceConfig(t *testing.T) {
 			for _, name := range []string{
 				"CUSTOM_S3_ENDPOINT", "BUCKET", "AWS_REGION", "S3_PREFIX", "CLUSTER_NAME", "USE_PATH_STYLE",
 				"ENABLE_COMPRESSION", "DISABLE_ENCRYPTION", "AGE_RECIPIENT_PUBLIC_KEY", "AGE_X25519_PUBLIC_KEY",
+				"STORAGE_BACKEND", "AZURE_STORAGE_ACCOUNT", "AZURE_STORAGE_ENDPOINT", "AZURE_STORAGE_KEY",
 			} {
 				t.Setenv(name, tc.env[name])
 			}

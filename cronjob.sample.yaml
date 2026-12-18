@@ -23,6 +23,12 @@ spec:
               workingDir: /tmp
               imagePullPolicy: IfNotPresent
               env:
+                # STORAGE_BACKEND is optional; "s3" (default) or "azure".
+                # For Azure Blob Storage, replace the AWS_* and S3 variables with:
+                #   STORAGE_BACKEND: azure
+                #   AZURE_STORAGE_ACCOUNT: mystorageaccount
+                #   AZURE_CLIENT_ID, AZURE_CLIENT_SECRET, AZURE_TENANT_ID (service principal, from a secret)
+                #   BUCKET: the blob container name
                 - name: AWS_ACCESS_KEY_ID
                   value: talosbackupawsaccesskeyid
                 - name: AWS_SECRET_ACCESS_KEY
