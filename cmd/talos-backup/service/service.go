@@ -13,6 +13,7 @@ import (
 	talosclient "github.com/siderolabs/talos/pkg/machinery/client"
 	talosconfig "github.com/siderolabs/talos/pkg/machinery/client/config"
 
+	"github.com/siderolabs/talos-backup/pkg/azure"
 	"github.com/siderolabs/talos-backup/pkg/compression"
 	"github.com/siderolabs/talos-backup/pkg/config"
 	"github.com/siderolabs/talos-backup/pkg/encryption"
@@ -28,7 +29,7 @@ type Result struct {
 	EtcdSize int64
 }
 
-// BackupSnapshot takes a snapshot of etcd, encrypts it or not and uploads it to S3.
+// BackupSnapshot takes a snapshot of etcd, encrypts it or not and uploads it to the storage backend (S3 or Azure Blob).
 func BackupSnapshot(
 	ctx context.Context,
 	serviceConfig *config.ServiceConfig,
@@ -76,21 +77,12 @@ func BackupSnapshot(
 		snapshotPath = encryptedFileName
 	}
 
-	client, err := s3.CreateClientWithCustomEndpoint(ctx, serviceConfig)
-	if err != nil {
-		return Result{}, fmt.Errorf("failed to create S3 client: %w", err)
+	prefix := serviceConfig.S3Prefix
+	if prefix == "" {
+		prefix = clusterName
 	}
 
-	s3Info := config.S3Info{
-		Bucket: serviceConfig.Bucket,
-	}
-
-	s3Prefix := serviceConfig.S3Prefix
-	if s3Prefix == "" {
-		s3Prefix = clusterName
-	}
-
-	key, size, err := s3.PushSnapshot(ctx, s3Info, client, s3Prefix, snapshotPath)
+	key, size, err := pushSnapshot(ctx, serviceConfig, prefix, snapshotPath)
 	if err != nil {
 		snapshotType := "snapshot"
 
@@ -102,4 +94,27 @@ func BackupSnapshot(
 	}
 
 	return Result{Key: key, Size: size, EtcdSize: snapshotInfo.Size()}, nil
+}
+
+// pushSnapshot uploads the snapshot to the configured storage backend and returns its object key and size.
+func pushSnapshot(ctx context.Context, serviceConfig *config.ServiceConfig, prefix, snapshotPath string) (string, int64, error) {
+	switch serviceConfig.StorageBackend {
+	case config.StorageBackendS3:
+		client, err := s3.CreateClientWithCustomEndpoint(ctx, serviceConfig)
+		if err != nil {
+			return "", 0, fmt.Errorf("failed to create S3 client: %w", err)
+		}
+
+		return s3.PushSnapshot(ctx, config.S3Info{Bucket: serviceConfig.Bucket}, client, prefix, snapshotPath)
+	case config.StorageBackendAzure:
+		client, err := azure.CreateClient(serviceConfig)
+		if err != nil {
+			return "", 0, fmt.Errorf("failed to create Azure Blob client: %w", err)
+		}
+
+		return azure.PushSnapshot(ctx, client, serviceConfig.Bucket, prefix, snapshotPath)
+	default:
+		return "", 0, fmt.Errorf("unknown STORAGE_BACKEND %q, expected %q or %q",
+			serviceConfig.StorageBackend, config.StorageBackendS3, config.StorageBackendAzure)
+	}
 }
