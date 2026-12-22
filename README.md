@@ -65,10 +65,11 @@ Set `STORAGE_BACKEND` to `"azure"` to upload to Azure Blob Storage instead of S3
 | `AZURE_STORAGE_ACCOUNT` | Storage account name. The service URL is `https://<account>.blob.core.windows.net/`. |
 | `AZURE_STORAGE_ENDPOINT` | Optional service URL, for other Azure clouds or Azurite (`http://127.0.0.1:10000/devstoreaccount1`). |
 | `AZURE_STORAGE_KEY` | Optional storage account key. |
+| `AZURE_STORAGE_SAS` | Optional shared access signature, for example scoped to the container. It needs the create and write permissions. |
 | `BUCKET` | Name of the blob container. It must exist. |
 | `S3_PREFIX` | Optional blob name prefix, same as with S3. |
 
-Without `AZURE_STORAGE_KEY`, talos-backup uses the default Azure credential chain:
+Without `AZURE_STORAGE_KEY` or `AZURE_STORAGE_SAS`, talos-backup uses the default Azure credential chain:
 a service principal (`AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID`), workload identity or managed identity.
 The identity needs the `Storage Blob Data Contributor` role on the container or the storage account.
 

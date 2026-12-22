@@ -10,7 +10,9 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/url"
 	"os"
+	"strings"
 	"sync"
 
 	"github.com/Azure/azure-sdk-for-go/sdk/azidentity"
@@ -23,9 +25,10 @@ import (
 // CreateClient returns an Azure Blob Storage client for the configured storage account.
 //
 // The service URL is `AZURE_STORAGE_ENDPOINT` when set, else `https://<AZURE_STORAGE_ACCOUNT>.blob.core.windows.net/`.
-// With `AZURE_STORAGE_KEY` the client authenticates with the account shared key. Otherwise it uses the
-// default Azure credential chain: service principal environment variables (`AZURE_CLIENT_ID`,
-// `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID`), workload identity or managed identity.
+// With `AZURE_STORAGE_KEY` the client authenticates with the account shared key. With `AZURE_STORAGE_SAS`
+// it appends the shared access signature to every request. Otherwise it uses the default Azure credential
+// chain: service principal environment variables (`AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`,
+// `AZURE_TENANT_ID`), workload identity or managed identity.
 func CreateClient(svcConf *buconfig.ServiceConfig) (*azblob.Client, error) {
 	serviceURL := svcConf.AzureStorageEndpoint
 	if serviceURL == "" {
@@ -54,6 +57,14 @@ func CreateClient(svcConf *buconfig.ServiceConfig) (*azblob.Client, error) {
 
 		client, err = azblob.NewClientWithSharedKeyCredential(serviceURL, cred, nil)
 		auth = "shared key"
+	} else if svcConf.AzureStorageSAS != "" {
+		sasURL, sasErr := withSAS(serviceURL, svcConf.AzureStorageSAS)
+		if sasErr != nil {
+			return nil, sasErr
+		}
+
+		client, err = azblob.NewClientWithNoCredential(sasURL, nil)
+		auth = "shared access signature"
 	} else {
 		cred, credErr := azidentity.NewDefaultAzureCredential(nil)
 		if credErr != nil {
@@ -71,6 +82,22 @@ func CreateClient(svcConf *buconfig.ServiceConfig) (*azblob.Client, error) {
 	log.Printf("Azure Blob client created for endpoint: %q, auth: %s", serviceURL, auth)
 
 	return client, nil
+}
+
+// withSAS returns the service URL with the shared access signature as its query string.
+func withSAS(serviceURL, sas string) (string, error) {
+	u, err := url.Parse(serviceURL)
+	if err != nil {
+		return "", fmt.Errorf("failed to parse Azure service URL %q: %w", serviceURL, err)
+	}
+
+	if u.RawQuery != "" {
+		return "", errors.New("AZURE_STORAGE_ENDPOINT must not have a query string when AZURE_STORAGE_SAS is set")
+	}
+
+	u.RawQuery = strings.TrimPrefix(sas, "?")
+
+	return u.String(), nil
 }
 
 // PushSnapshot uploads the given file as a block blob into the container and returns its blob name and size.

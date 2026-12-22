@@ -105,12 +105,29 @@ func TestGetServiceConfig(t *testing.T) {
 				UsePathStyle:         true,
 			},
 		},
+		{
+			name: "azure backend with sas",
+			env: map[string]string{
+				"STORAGE_BACKEND":       "azure",
+				"AZURE_STORAGE_ACCOUNT": "account",
+				"AZURE_STORAGE_SAS":     "sv=2025-01-05&sr=c&sig=abc",
+				"BUCKET":                "container",
+			},
+			expected: config.ServiceConfig{
+				StorageBackend:      "azure",
+				AzureStorageAccount: "account",
+				AzureStorageSAS:     "sv=2025-01-05&sr=c&sig=abc",
+				Bucket:              "container",
+				UsePathStyle:        true,
+			},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			for _, name := range []string{
 				"CUSTOM_S3_ENDPOINT", "BUCKET", "AWS_REGION", "S3_PREFIX", "CLUSTER_NAME", "USE_PATH_STYLE",
 				"ENABLE_COMPRESSION", "DISABLE_ENCRYPTION", "AGE_RECIPIENT_PUBLIC_KEY", "AGE_X25519_PUBLIC_KEY",
 				"STORAGE_BACKEND", "AZURE_STORAGE_ACCOUNT", "AZURE_STORAGE_ENDPOINT", "AZURE_STORAGE_KEY",
+				"AZURE_STORAGE_SAS",
 			} {
 				t.Setenv(name, tc.env[name])
 			}

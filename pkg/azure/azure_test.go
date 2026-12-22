@@ -67,3 +67,41 @@ func TestPushSnapshot(t *testing.T) {
 	require.True(t, strings.HasPrefix(req.Header.Get("Authorization"), "SharedKey account:"))
 	require.Equal(t, "snapshot", string(body))
 }
+
+func TestPushSnapshotWithSAS(t *testing.T) {
+	t.Chdir(t.TempDir())
+
+	require.NoError(t, os.WriteFile("snap.db", []byte("snapshot"), 0o600))
+
+	var req *http.Request
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req = r
+
+		w.WriteHeader(http.StatusCreated)
+	}))
+	t.Cleanup(srv.Close)
+
+	client, err := azure.CreateClient(&buconfig.ServiceConfig{
+		AzureStorageAccount:  "account",
+		AzureStorageEndpoint: srv.URL + "/account",
+		AzureStorageSAS:      "?sv=2025-01-05&sr=c&sp=racwdl&sig=abc",
+	})
+	require.NoError(t, err)
+
+	_, _, err = azure.PushSnapshot(t.Context(), client, "container", "prefix", "snap.db")
+	require.NoError(t, err)
+
+	require.Equal(t, "/account/container/prefix/snap.db", req.URL.Path)
+	require.Equal(t, "abc", req.URL.Query().Get("sig"))
+	require.Equal(t, "c", req.URL.Query().Get("sr"))
+	require.Empty(t, req.Header.Get("Authorization"))
+}
+
+func TestCreateClientSASRejectsEndpointQuery(t *testing.T) {
+	_, err := azure.CreateClient(&buconfig.ServiceConfig{
+		AzureStorageEndpoint: "https://account.blob.core.windows.net/?sv=1",
+		AzureStorageSAS:      "sig=abc",
+	})
+	require.ErrorContains(t, err, "must not have a query string")
+}

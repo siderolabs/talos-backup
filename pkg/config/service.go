@@ -17,6 +17,7 @@ type ServiceConfig struct { //nolint:govet
 	AzureStorageAccount   string   `yaml:"azureStorageAccount"`
 	AzureStorageEndpoint  string   `yaml:"azureStorageEndpoint"`
 	AzureStorageKey       string   `yaml:"azureStorageKey"`
+	AzureStorageSAS       string   `yaml:"azureStorageSAS"`
 	CustomS3Endpoint      string   `yaml:"customS3Endpoint"`
 	Bucket                string   `yaml:"bucket"`
 	Region                string   `yaml:"region"`
@@ -39,6 +40,7 @@ const (
 	azureStorageAccountEnvVar   = "AZURE_STORAGE_ACCOUNT"
 	azureStorageEndpointEnvVar  = "AZURE_STORAGE_ENDPOINT"
 	azureStorageKeyEnvVar       = "AZURE_STORAGE_KEY"
+	azureStorageSASEnvVar       = "AZURE_STORAGE_SAS"
 	customS3EndpointEnvVar      = "CUSTOM_S3_ENDPOINT"
 	bucketEnvVar                = "BUCKET"
 	regionEnvVar                = "AWS_REGION"
@@ -66,6 +68,7 @@ func GetServiceConfig() *ServiceConfig {
 		AzureStorageAccount:   os.Getenv(azureStorageAccountEnvVar),
 		AzureStorageEndpoint:  os.Getenv(azureStorageEndpointEnvVar),
 		AzureStorageKey:       os.Getenv(azureStorageKeyEnvVar),
+		AzureStorageSAS:       os.Getenv(azureStorageSASEnvVar),
 		CustomS3Endpoint:      os.Getenv(customS3EndpointEnvVar),
 		Bucket:                os.Getenv(bucketEnvVar),
 		Region:                os.Getenv(regionEnvVar),
